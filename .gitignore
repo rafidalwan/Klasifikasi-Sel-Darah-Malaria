@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+data/cache_*.npz
+data/manifest.csv
+logs/
+.markdown-collab/
+*.code-workspace
+ml/build_*.py
+reports/*
+!reports/failures_test.png
+

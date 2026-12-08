@@ -1,0 +1,481 @@
+{
+  "version": "malaria-cnn-1.0.0",
+  "trained_at": "2026-11-02T17:39:45+00:00",
+  "classes": [
+    "Uninfected",
+    "Parasitized"
+  ],
+  "positive_class": "Parasitized",
+  "architecture": "MalariaCNN (4 conv blocks 32-64-128-192, GAP, dropout 0.3)",
+  "parameters": 841570,
+  "preprocessing": {
+    "color": "RGB",
+    "pad_to_square": "black",
+    "resize": [
+      64,
+      64
+    ],
+    "resample": "bilinear",
+    "scale": "1/255",
+    "mean": [
+      0.4755422726551365,
+      0.38133505923743144,
+      0.40826036972161395
+    ],
+    "std": [
+      0.3487663331797621,
+      0.2820959972101581,
+      0.29967941502991624
+    ]
+  },
+  "calibration": {
+    "method": "temperature scaling on validation split",
+    "temperature": 0.8481389880180359
+  },
+  "thresholds": {
+    "uninfected_max_score": 0.19999999999999996,
+    "parasitized_min_score": 0.8,
+    "rule": "score = calibrated P(Parasitized); score >= parasitized_min_score -> Parasitized; score <= uninfected_max_score -> Uninfected; otherwise inconclusive",
+    "selection": "validation split: uninfected_max_score = min(0.20, 3% quantile of Parasitized scores); parasitized_min_score = min confidence 0.80"
+  },
+  "data": {
+    "manifest_sha256": "19e8e7a2f568bb470badac2c4fed97f6e78177fdea621955e0aa516b480a7820",
+    "split": "patient-level (C<n> filename prefix), seed 42, 70/15/15",
+    "n_train": 21255,
+    "n_val": 3241,
+    "n_test": 3062
+  },
+  "training": {
+    "epochs": 18,
+    "best_epoch": 16,
+    "batch_size": 128,
+    "lr": 0.002,
+    "optimizer": "AdamW wd=1e-4, OneCycle",
+    "augmentation": "flip h/v, rot90, brightness/contrast",
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.2661864119175041,
+        "val_loss": 0.09012322127819061,
+        "val_auroc": 0.9942369593163564
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.14572217495188772,
+        "val_loss": 0.21988919377326965,
+        "val_auroc": 0.9935803519583262
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.14326982081998546,
+        "val_loss": 0.08197670429944992,
+        "val_auroc": 0.9947886773200686
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.13543597978468125,
+        "val_loss": 0.08348777890205383,
+        "val_auroc": 0.9943256957101093
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.12868680922186143,
+        "val_loss": 0.10585425794124603,
+        "val_auroc": 0.9932411397864621
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.12481095789460905,
+        "val_loss": 0.1215912327170372,
+        "val_auroc": 0.9938562109601823
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.12934119496814392,
+        "val_loss": 0.12036000192165375,
+        "val_auroc": 0.9904823399891922
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.1226661335111674,
+        "val_loss": 0.10908348113298416,
+        "val_auroc": 0.9943116405366307
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.11471365825081399,
+        "val_loss": 0.0864248052239418,
+        "val_auroc": 0.9957947760066861
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.11093467056249112,
+        "val_loss": 0.07532493770122528,
+        "val_auroc": 0.9961094440696399
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.10764052259574299,
+        "val_loss": 0.0700688362121582,
+        "val_auroc": 0.9961446868926906
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.10808387452833332,
+        "val_loss": 0.08047556132078171,
+        "val_auroc": 0.9956374419752091
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.10342711250925837,
+        "val_loss": 0.07229122519493103,
+        "val_auroc": 0.9960225956842647
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.09750098684775046,
+        "val_loss": 0.08391260355710983,
+        "val_auroc": 0.9961224503495754
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.09404289770956405,
+        "val_loss": 0.06517990678548813,
+        "val_auroc": 0.9964622918575653
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.09382523355470548,
+        "val_loss": 0.06436845660209656,
+        "val_auroc": 0.9968147200880736
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.09037964776302052,
+        "val_loss": 0.06471715867519379,
+        "val_auroc": 0.9967962595617135
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.08913517085223219,
+        "val_loss": 0.06521186977624893,
+        "val_auroc": 0.9967803163798573
+      }
+    ]
+  },
+  "evaluation": {
+    "validation": {
+      "at_threshold_0_5": {
+        "sensitivity": 0.9689716312056738,
+        "specificity": 0.9848556554661618,
+        "precision": 0.9715555555555555,
+        "f1": 0.9702618730581446,
+        "auroc": 0.9968147200880736,
+        "accuracy": 0.9793273680962666,
+        "confusion_matrix": {
+          "tp": 1093,
+          "fn": 35,
+          "tn": 2081,
+          "fp": 32
+        }
+      },
+      "abstention": {
+        "coverage": 0.9672940450478248,
+        "inconclusive_rate": 0.03270595495217521,
+        "sensitivity_decided": 0.9861495844875346,
+        "specificity_decided": 0.99317738791423,
+        "confident_false_negative_rate": 0.013297872340425532,
+        "confident_false_positive_rate": 0.006625650733554188
+      }
+    },
+    "test": {
+      "at_threshold_0_5": {
+        "sensitivity": 0.9634387351778656,
+        "specificity": 0.9721951219512195,
+        "precision": 0.9447674418604651,
+        "f1": 0.9540117416829746,
+        "auroc": 0.9922266943025162,
+        "accuracy": 0.969301110385369,
+        "confusion_matrix": {
+          "tp": 975,
+          "fn": 37,
+          "tn": 1993,
+          "fp": 57
+        }
+      },
+      "abstention": {
+        "coverage": 0.9604833442194644,
+        "inconclusive_rate": 0.03951665578053565,
+        "sensitivity_decided": 0.9734693877551021,
+        "specificity_decided": 0.9836817950025497,
+        "confident_false_negative_rate": 0.025691699604743084,
+        "confident_false_positive_rate": 0.015609756097560976
+      },
+      "ece_raw": 0.010096342520025487,
+      "ece_calibrated": 0.011930317251141928,
+      "ci95_patient_bootstrap": {
+        "sensitivity": [
+          0.9365932907909373,
+          0.9796791229066424
+        ],
+        "specificity": [
+          0.9606213073393681,
+          0.981863410929717
+        ],
+        "precision": [
+          0.8904382470119522,
+          0.9672169621199351
+        ],
+        "f1": [
+          0.9218243423402575,
+          0.9696636875830739
+        ],
+        "auroc": [
+          0.9858784334459778,
+          0.996202827627616
+        ],
+        "accuracy": [
+          0.962251586270712,
+          0.9762559274853474
+        ],
+        "coverage": [
+          0.9420779025079173,
+          0.9751787346650819
+        ],
+        "inconclusive_rate": [
+          0.02482126533491818,
+          0.05792209749208265
+        ],
+        "sensitivity_decided": [
+          0.9424963235294118,
+          0.9901303201745351
+        ],
+        "specificity_decided": [
+          0.9754794452317372,
+          0.9914151126651126
+        ],
+        "confident_false_negative_rate": [
+          0.009522767531520268,
+          0.05601957682848878
+        ],
+        "confident_false_positive_rate": [
+          0.008345606283750613,
+          0.023312287518212724
+        ]
+      },
+      "n_images": 3062,
+      "n_patients": 30,
+      "class_counts": {
+        "Uninfected": 2050,
+        "Parasitized": 1012
+      }
+    },
+    "latency_cpu_forward": {
+      "p50_ms": 4.457999981241301,
+      "p95_ms": 6.0313950409181425
+    }
+  },
+  "quality_gate": {
+    "target": "sensitivity >= 0.95 and specificity >= 0.90 (internal experiment target)",
+    "passed_at_0_5": true
+  },
+  "failure_analysis": {
+    "worst_false_negatives": [
+      {
+        "file": "Parasitized/C170P131ThinF_IMG_20151119_120111_cell_235.png",
+        "score": 0.0010297750122845173
+      },
+      {
+        "file": "Parasitized/C159P120ThinF_IMG_20151115_191301_cell_235.png",
+        "score": 0.0019915560260415077
+      },
+      {
+        "file": "Parasitized/C159P120ThinF_IMG_20151115_190002_cell_227.png",
+        "score": 0.002887337002903223
+      },
+      {
+        "file": "Parasitized/C159P120ThinF_IMG_20151115_185541_cell_186.png",
+        "score": 0.005423860624432564
+      },
+      {
+        "file": "Parasitized/C171P132ThinF_IMG_20151119_153425_cell_241.png",
+        "score": 0.005849425680935383
+      },
+      {
+        "file": "Parasitized/C123P84ThinF_IMG_20151002_150931_cell_201.png",
+        "score": 0.010471784509718418
+      },
+      {
+        "file": "Parasitized/C108P69ThinF_IMG_20150924_225004_cell_223.png",
+        "score": 0.01704835519194603
+      },
+      {
+        "file": "Parasitized/C58P19thinF_IMG_20150802_122338_cell_166.png",
+        "score": 0.01870832033455372
+      },
+      {
+        "file": "Parasitized/C159P120ThinF_IMG_20151115_190642_cell_204.png",
+        "score": 0.01983916386961937
+      },
+      {
+        "file": "Parasitized/C159P120ThinF_IMG_20151115_190642_cell_199.png",
+        "score": 0.021472137421369553
+      },
+      {
+        "file": "Parasitized/C122P83ThinF_IMG_20151002_145014_cell_171.png",
+        "score": 0.02198200114071369
+      },
+      {
+        "file": "Parasitized/C123P84ThinF_IMG_20151002_151432_cell_165.png",
+        "score": 0.048060305416584015
+      },
+      {
+        "file": "Parasitized/C159P120ThinF_IMG_20151115_185541_cell_180.png",
+        "score": 0.05863803252577782
+      },
+      {
+        "file": "Parasitized/C157P118ThinF_IMG_20151115_163759_cell_185.png",
+        "score": 0.06712029874324799
+      },
+      {
+        "file": "Parasitized/C123P84ThinF_IMG_20151002_152330_cell_202.png",
+        "score": 0.075364850461483
+      },
+      {
+        "file": "Parasitized/C108P69ThinF_IMG_20150924_225004_cell_224.png",
+        "score": 0.07760274410247803
+      }
+    ],
+    "worst_false_positives": [
+      {
+        "file": "Uninfected/C128P89ThinF_IMG_20151004_131753_cell_99.png",
+        "score": 0.999984622001648
+      },
+      {
+        "file": "Uninfected/C79P40ThinF_IMG_20150817_102702_cell_39.png",
+        "score": 0.9998030066490173
+      },
+      {
+        "file": "Uninfected/C6NThinF_IMG_20150609_121955_cell_133.png",
+        "score": 0.9994804263114929
+      },
+      {
+        "file": "Uninfected/C101P62ThinF_IMG_20150918_155731_cell_37.png",
+        "score": 0.9994251728057861
+      },
+      {
+        "file": "Uninfected/C6NThinF_IMG_20150609_122725_cell_208.png",
+        "score": 0.9990899562835693
+      },
+      {
+        "file": "Uninfected/C7NthinF_IMG_20150611_104753_cell_73.png",
+        "score": 0.99491947889328
+      },
+      {
+        "file": "Uninfected/C101P62ThinF_IMG_20150918_155731_cell_24.png",
+        "score": 0.9949053525924683
+      },
+      {
+        "file": "Uninfected/C79P40ThinF_IMG_20150817_102702_cell_40.png",
+        "score": 0.9893017411231995
+      },
+      {
+        "file": "Uninfected/C157P118ThinF_IMG_20151115_163915_cell_107.png",
+        "score": 0.9888444542884827
+      },
+      {
+        "file": "Uninfected/C7NthinF_IMG_20150611_104609_cell_62.png",
+        "score": 0.988335907459259
+      },
+      {
+        "file": "Uninfected/C79P40ThinF_IMG_20150817_104919_cell_50.png",
+        "score": 0.9867685437202454
+      },
+      {
+        "file": "Uninfected/C7NthinF_IMG_20150611_104404_cell_117.png",
+        "score": 0.9852988719940186
+      },
+      {
+        "file": "Uninfected/C150P111ThinF_IMG_20151115_120244_cell_108.png",
+        "score": 0.983530580997467
+      },
+      {
+        "file": "Uninfected/C170P131ThinF_IMG_20151119_115918_cell_35.png",
+        "score": 0.9749387502670288
+      },
+      {
+        "file": "Uninfected/C6NThinF_IMG_20150609_122832_cell_89.png",
+        "score": 0.9666079878807068
+      },
+      {
+        "file": "Uninfected/C171P132ThinF_IMG_20151119_153425_cell_145.png",
+        "score": 0.9638599157333374
+      }
+    ],
+    "patients_highest_error": [
+      {
+        "patient": "C6",
+        "images": 70,
+        "error_rate": 0.08571428571428572
+      },
+      {
+        "patient": "C79",
+        "images": 76,
+        "error_rate": 0.07894736842105263
+      },
+      {
+        "patient": "C159",
+        "images": 142,
+        "error_rate": 0.06338028169014084
+      },
+      {
+        "patient": "C171",
+        "images": 84,
+        "error_rate": 0.05952380952380952
+      },
+      {
+        "patient": "C157",
+        "images": 107,
+        "error_rate": 0.056074766355140186
+      },
+      {
+        "patient": "C7",
+        "images": 67,
+        "error_rate": 0.04477611940298507
+      },
+      {
+        "patient": "C126",
+        "images": 120,
+        "error_rate": 0.041666666666666664
+      },
+      {
+        "patient": "C122",
+        "images": 75,
+        "error_rate": 0.04
+      },
+      {
+        "patient": "C128",
+        "images": 206,
+        "error_rate": 0.038834951456310676
+      },
+      {
+        "patient": "C123",
+        "images": 131,
+        "error_rate": 0.03816793893129771
+      }
+    ]
+  },
+  "supported_input": {
+    "min_side_px": 32,
+    "max_side_px": 492,
+    "max_aspect_ratio": 2.85,
+    "min_border_dark_fraction": 0.48,
+    "description": "Citra satu sel darah terpotong dengan latar hitam, seperti dataset pelatihan."
+  },
+  "intended_use": "Demonstrasi/riset. Klasifikasi biner citra sel tunggal terpotong; bukan diagnosis.",
+  "limitations": [
+    "Satu sumber dataset; belum diuji pada mikroskop/laboratorium lain.",
+    "Tidak menghitung parasit, menentukan spesies, stadium, atau keparahan.",
+    "Skor terkalibrasi pada data validasi, bukan probabilitas klinis."
+  ]
+}

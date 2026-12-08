@@ -1,0 +1,26 @@
+[
+  {
+    "file": "sample-1.png",
+    "label": "Parasitized"
+  },
+  {
+    "file": "sample-2.png",
+    "label": "Uninfected"
+  },
+  {
+    "file": "sample-3.png",
+    "label": "Uninfected"
+  },
+  {
+    "file": "sample-4.png",
+    "label": "Parasitized"
+  },
+  {
+    "file": "sample-5.png",
+    "label": "Parasitized"
+  },
+  {
+    "file": "sample-6.png",
+    "label": "Uninfected"
+  }
+]

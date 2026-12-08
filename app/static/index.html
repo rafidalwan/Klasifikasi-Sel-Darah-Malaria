@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analisis citra sel — skrining awal malaria (prototipe riset)</title>
+  <meta name="description" content="Prototipe riset pengolahan citra digital & pembelajaran mesin: klasifikasi sel darah (Parasitized/Uninfected) dengan pipeline CLAHE, segmentasi Otsu, morfologi, CAM, dan TTA. Bukan alat diagnosis.">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten utama</a>
+
+  <header class="masthead no-print">
+    <div class="wrap masthead-inner">
+      <div class="brand-group">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <p class="brand">Skrining citra sel <span class="tag">Prototipe riset PCD &amp; ML</span></p>
+      </div>
+      <div class="masthead-meta" id="header-model-meta" aria-live="polite">
+        <span class="meta-pill">Pemrosesan di memori (0 retensi)</span>
+        <span class="meta-pill" id="header-ops">Latensi p95: —</span>
+        <span class="meta-pill" id="header-version">Model: memuat…</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap no-print">
+    <div class="hero-header">
+      <div>
+        <h1>Analisis citra sel</h1>
+        <p class="lede">Unggah satu atau beberapa citra mikroskopis sel darah untuk prapemrosesan citra digital (CLAHE, segmentasi Otsu, ekstraksi morfologi) dan klasifikasi model CNN.</p>
+      </div>
+      <div class="kbd-hint" aria-label="Pintasan papan ketik">
+        <span><kbd>U</kbd> Unggah</span>
+        <span><kbd>1</kbd>–<kbd>6</kbd> Contoh</span>
+        <span><kbd>Enter</kbd> Analisis</span>
+        <span><kbd>C</kbd> Peta CAM</span>
+        <span><kbd>R</kbd> Reset</span>
+      </div>
+    </div>
+
+    <aside class="warning" role="note" aria-labelledby="warn-title">
+      <svg class="warning-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <p id="warn-title" class="warning-title">Bukan diagnosis</p>
+        <p>Hasil ini adalah prediksi model untuk citra, bukan diagnosis. Jangan gunakan sendiri untuk menentukan status kesehatan atau pengobatan. Ikuti prosedur pemeriksaan dan konsultasikan dengan tenaga kesehatan.</p>
+      </div>
+    </aside>
+
+    <div class="bench">
+      <!-- Left column: Optical Microscope Stage & Telemetry -->
+      <section class="viewer" aria-label="Meja mikroskop digital dan pratinjau citra">
+        <div class="stage-card">
+          <div class="stage-topbar">
+            <span class="stage-label">Bidang pandang optik</span>
+            <span class="stage-badge" id="stage-badge" data-state="empty">Menunggu spesimen</span>
+          </div>
+
+          <div class="eyepiece" id="eyepiece" data-state="empty">
+            <div class="eyepiece-inner" id="eyepiece-inner">
+              <img id="preview" alt="" hidden>
+              <canvas id="cam-canvas" width="256" height="256" aria-hidden="true" hidden></canvas>
+            </div>
+            <p class="eyepiece-empty" id="eyepiece-empty">Belum ada citra sel</p>
+          </div>
+
+          <p class="viewer-meta" id="file-meta" aria-live="polite"></p>
+
+          <div class="loupe-toolbar" role="toolbar" aria-label="Kontrol inspeksi citra">
+            <button type="button" class="tool-btn" id="btn-view-orig" aria-pressed="true" disabled title="Tampilkan citra spesimen asli">
+              Citra asli
+            </button>
+            <button type="button" class="tool-btn" id="btn-view-clahe" aria-pressed="false" disabled title="Lihat hasil peningkatan kontras CLAHE pada ruang warna CIE-LAB">
+              CLAHE (LAB)
+            </button>
+            <button type="button" class="tool-btn" id="btn-view-seg" aria-pressed="false" disabled title="Lihat kontur segmentasi Otsu & deteksi kandidat inklusi kromatin">
+              Segmentasi Otsu
+            </button>
+            <button type="button" class="tool-btn" id="btn-view-64" aria-pressed="false" disabled title="Lihat citra 64×64 hasil prapemrosesan yang diterima model">
+              Input 64×64
+            </button>
+            <button type="button" class="tool-btn" id="btn-cam" aria-pressed="false" disabled title="Tampilkan peta perhatian model (Class Activation Map)">
+              Peta perhatian (CAM)
+            </button>
+            <button type="button" class="tool-btn" id="btn-zoom" aria-pressed="false" disabled title="Perbesar tampilan spesimen 1,65×">
+              Zoom 1,65×
+            </button>
+          </div>
+
+          <p class="cam-caption" id="cam-caption" hidden>
+            Peta perhatian (CAM) menyorot area piksel yang paling memengaruhi skor model. Ini alat bantu interpretasi model, <strong>bukan</strong> penanda lokasi parasit yang tervalidasi.
+          </p>
+
+          <div class="domain-box" id="domain-box">
+            <p class="domain-title">Kesesuaian karakteristik input</p>
+            <ul class="domain-list">
+              <li id="chk-size" data-ok="neutral">
+                <span class="chk-dot" aria-hidden="true"></span>
+                <span class="chk-name">Dimensi sisi</span>
+                <span class="chk-val" id="chk-size-val">32–492 px</span>
+              </li>
+              <li id="chk-aspect" data-ok="neutral">
+                <span class="chk-dot" aria-hidden="true"></span>
+                <span class="chk-name">Rasio sisi</span>
+                <span class="chk-val" id="chk-aspect-val">≤ 2,85</span>
+              </li>
+              <li id="chk-border" data-ok="neutral">
+                <span class="chk-dot" aria-hidden="true"></span>
+                <span class="chk-name">Latar tepi gelap</span>
+                <span class="chk-val" id="chk-border-val">≥ 48%</span>
+              </li>
+              <li id="chk-stain" data-ok="neutral">
+                <span class="chk-dot" aria-hidden="true"></span>
+                <span class="chk-name">Profil sel &amp; warna Giemsa</span>
+                <span class="chk-val" id="chk-stain-val">Eritrosit</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right column: Workflow Steps, Result Card & Session Log -->
+      <div class="console-col">
+        <section class="panel" aria-labelledby="step-title">
+          <div class="panel-modebar">
+            <h2 id="step-title" class="panel-heading">Konsol Skrining &amp; Pengolahan Citra</h2>
+            <label class="blind-toggle" title="Sembunyikan hasil AI terlebih dahulu agar penguji menebak kelas sel secara objektif">
+              <input type="checkbox" id="blind-mode">
+              <span>Mode Uji Buta (Penguji vs AI)</span>
+            </label>
+          </div>
+
+          <ol class="steps">
+            <li>
+              <div class="step-head">
+                <h3>Pilih spesimen citra sel (tunggal atau batch)</h3>
+                <span class="step-sub">PNG, JPG, atau JPEG · maks. <span id="max-mb">5</span> MB/berkas</span>
+              </div>
+              <div class="drop" id="drop">
+                <input type="file" id="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" multiple class="visually-hidden" aria-describedby="file-hint">
+                <label for="file" class="btn btn-secondary">
+                  <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0-9L6.5 6.5M10 3l3.5 3.5M4 13.5v2A1.5 1.5 0 0 0 5.5 17h9a1.5 1.5 0 0 0 1.5-1.5v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Pilih berkas (1 atau banyak)
+                </label>
+                <p class="drop-text">atau seret satu/beberapa citra sel ke area ini</p>
+              </div>
+              <p class="hint" id="file-hint">Gunakan citra sel darah terpotong berlatar gelap seperti dataset pelatihan.</p>
+
+              <div class="samples" id="samples" hidden>
+                <div class="samples-head">
+                  <p class="samples-title" id="samples-title">Atau uji dengan spesimen contoh dari test set independen</p>
+                  <button type="button" class="btn btn-sm btn-ghost" id="btn-batch-demo" title="Jalankan analisis batch otomatis pada seluruh 6 spesimen contoh">
+                    Simulasi Batch 6 Spesimen
+                  </button>
+                </div>
+                <div class="samples-row" role="group" aria-labelledby="samples-title" id="samples-row"></div>
+              </div>
+
+              <p class="error" id="file-error" role="alert" hidden></p>
+            </li>
+
+            <li>
+              <div class="step-head">
+                <h3>Jalankan pipeline &amp; klasifikasi model</h3>
+              </div>
+
+              <div class="blind-box" id="blind-box" hidden>
+                <p class="blind-prompt"><strong>Mode Uji Buta aktif:</strong> Pilih penilaian manual Anda untuk spesimen ini sebelum membuka prediksi model:</p>
+                <div class="blind-choices" role="group" aria-label="Penilaian manual penguji">
+                  <button type="button" class="btn btn-sm btn-secondary blind-choice" data-guess="parasitized">Tebak: Parasitized</button>
+                  <button type="button" class="btn btn-sm btn-secondary blind-choice" data-guess="uninfected">Tebak: Uninfected</button>
+                  <button type="button" class="btn btn-sm btn-ghost blind-choice" data-guess="inconclusive">Ragu / Perlu tinjauan</button>
+                </div>
+                <p class="blind-selected" id="blind-selected">Belum dipilih (opsional, atau klik langsung tombol di atas untuk menganalisis).</p>
+              </div>
+
+              <div class="action-row">
+                <button type="button" class="btn btn-primary" id="analyze" disabled>Analisis citra</button>
+                <p class="status" id="status" role="status" aria-live="polite"></p>
+              </div>
+            </li>
+          </ol>
+
+          <section class="result" id="result" hidden tabindex="-1" aria-labelledby="result-label">
+            <div class="result-banner">
+              <div class="result-head">
+                <span class="result-icon" id="result-icon" aria-hidden="true"></span>
+                <div>
+                  <p class="result-kicker">Hasil klasifikasi model</p>
+                  <h3 class="result-label" id="result-label"></h3>
+                </div>
+              </div>
+              <span class="result-pill" id="result-pill"></span>
+            </div>
+
+            <p class="result-text" id="result-text"></p>
+            <p class="blind-feedback" id="blind-feedback" hidden></p>
+
+            <dl class="scores">
+              <div class="score">
+                <dt>Skor keyakinan model</dt>
+                <dd><span class="big" id="confidence"></span></dd>
+              </div>
+              <div class="score">
+                <dt>Konsistensi rotasi (TTA 4-sudut)</dt>
+                <dd id="tta-summary" class="timing-val"></dd>
+              </div>
+              <div class="score">
+                <dt>Waktu proses</dt>
+                <dd id="timing" class="timing-val"></dd>
+              </div>
+            </dl>
+
+            <!-- Decision Spectrum Gauge -->
+            <div class="spectrum" aria-label="Posisi skor pada spektrum ambang keputusan">
+              <div class="spectrum-labels">
+                <span>Uninfected (≤ 20%)</span>
+                <span>Tidak meyakinkan (20%–80%)</span>
+                <span>Parasitized (≥ 80%)</span>
+              </div>
+              <div class="spectrum-track">
+                <span class="spectrum-zone zone-uninf" id="zone-uninf"></span>
+                <span class="spectrum-zone zone-inc" id="zone-inc"></span>
+                <span class="spectrum-zone zone-par" id="zone-par"></span>
+                <span class="spectrum-pin" id="spectrum-pin" title="Skor P(Parasitized)"></span>
+              </div>
+            </div>
+
+            <div class="bars" aria-label="Skor per kelas">
+              <div class="bar-row">
+                <span class="bar-name">Parasitized</span>
+                <span class="bar" aria-hidden="true">
+                  <span class="bar-fill bar-par" id="bar-par"></span>
+                  <span class="bar-mark bar-mark-high" id="mark-high"></span>
+                  <span class="bar-mark bar-mark-low" id="mark-low"></span>
+                </span>
+                <span class="bar-val" id="val-par"></span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-name">Uninfected</span>
+                <span class="bar" aria-hidden="true">
+                  <span class="bar-fill bar-uninf" id="bar-uninf"></span>
+                </span>
+                <span class="bar-val" id="val-uninf"></span>
+              </div>
+              <p class="bars-note" id="bars-note"></p>
+            </div>
+
+            <!-- 4-Stage Digital Image Processing Visual Strip -->
+            <div class="dip-section" id="dip-section" hidden>
+              <div class="dip-header">
+                <h4>Tahapan Pipeline Pengolahan Citra Digital</h4>
+                <span class="dip-hint">Klik kartu tahap untuk menampilkan di okuler mikroskop</span>
+              </div>
+              <div class="dip-grid">
+                <button type="button" class="dip-card" data-stage="preprocessed">
+                  <img id="img-stage-prep" alt="Tahap 1 Prapemrosesan 64x64">
+                  <span class="dip-step">1. Normalisasi 64×64</span>
+                  <span class="dip-desc">Padding persegi &amp; interpolasi bilinear</span>
+                </button>
+                <button type="button" class="dip-card" data-stage="clahe">
+                  <img id="img-stage-clahe" alt="Tahap 2 Peningkatan kontras CLAHE LAB">
+                  <span class="dip-step">2. CLAHE (CIE-LAB)</span>
+                  <span class="dip-desc">Ekualisasi histogram adaptif kanal L*</span>
+                </button>
+                <button type="button" class="dip-card" data-stage="segmentation">
+                  <img id="img-stage-seg" alt="Tahap 3 Segmentasi Otsu dan deteksi inklusi">
+                  <span class="dip-step">3. Otsu &amp; Morfologi</span>
+                  <span class="dip-desc">Kontur sel (cyan) &amp; inklusi Giemsa (kuning)</span>
+                </button>
+                <button type="button" class="dip-card" data-stage="cam">
+                  <img id="img-stage-cam" alt="Tahap 4 Peta aktivasi konvolusional CAM">
+                  <span class="dip-step">4. Peta Aktivasi (CAM)</span>
+                  <span class="dip-desc">Bobot aktivasi spasial lapisan konvolusi</span>
+                </button>
+              </div>
+
+              <!-- Quantitative Image Processing & Rotational TTA Telemetry -->
+              <div class="dip-telemetry">
+                <div class="dip-metric">
+                  <span class="dip-m-label">Area sel (Otsu)</span>
+                  <strong id="feat-area">—</strong>
+                </div>
+                <div class="dip-metric">
+                  <span class="dip-m-label">Sirkularitas (4πA/P²)</span>
+                  <strong id="feat-circ">—</strong>
+                </div>
+                <div class="dip-metric">
+                  <span class="dip-m-label">Rasio inklusi kromatin</span>
+                  <strong id="feat-inc">—</strong>
+                </div>
+                <div class="dip-metric">
+                  <span class="dip-m-label">Ketajaman (Laplacian)</span>
+                  <strong id="feat-lap">—</strong>
+                </div>
+                <div class="dip-metric">
+                  <span class="dip-m-label">Rerata RGB sel</span>
+                  <strong id="feat-rgb">—</strong>
+                </div>
+                <div class="dip-metric">
+                  <span class="dip-m-label">Skor rotasi 0°/90°/180°/270°</span>
+                  <strong id="feat-tta">—</strong>
+                </div>
+              </div>
+            </div>
+
+            <ul class="ood" id="ood" hidden></ul>
+            <p class="reference" id="reference" hidden></p>
+
+            <p class="result-warning">Prediksi model untuk citra ini, bukan diagnosis. Konfirmasi oleh tenaga laboratorium yang kompeten tetap diperlukan.</p>
+
+            <div class="result-foot">
+              <p class="result-model" id="result-model"></p>
+              <div class="result-foot-actions">
+                <button type="button" class="btn btn-secondary" id="print-single">Cetak Laporan</button>
+                <button type="button" class="btn btn-secondary" id="reset">Analisis citra lain</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- In-Memory Session & Batch Triage Queue -->
+        <section class="session-card" id="session-card" hidden aria-labelledby="session-title">
+          <div class="session-head">
+            <div>
+              <h2 id="session-title">Antrean &amp; Riwayat Sesi (<span id="session-count">0</span> spesimen)</h2>
+              <p class="session-sub">Klik baris untuk meninjau ulang spesimen di mikroskop. Hanya tersimpan di memori tab ini.</p>
+            </div>
+            <div class="session-actions">
+              <button type="button" class="btn btn-sm btn-secondary" id="print-report">Cetak Laporan</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="export-csv">Unduh CSV</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="clear-session">Bersihkan</button>
+            </div>
+          </div>
+
+          <div class="session-kpis" id="session-kpis"></div>
+
+          <div class="session-filters" role="tablist" aria-label="Filter status spesimen">
+            <button type="button" class="filter-pill is-active" data-filter="all">Semua</button>
+            <button type="button" class="filter-pill" data-filter="inconclusive">Perlu Tinjauan</button>
+            <button type="button" class="filter-pill" data-filter="parasitized">Parasitized</button>
+            <button type="button" class="filter-pill" data-filter="uninfected">Uninfected</button>
+          </div>
+
+          <div class="session-table-wrap">
+            <table class="session-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Waktu</th>
+                  <th>Spesimen</th>
+                  <th>Status Model</th>
+                  <th>P(Parasitized)</th>
+                  <th>Inklusi</th>
+                  <th>Uji Buta</th>
+                  <th>Inferensi</th>
+                </tr>
+              </thead>
+              <tbody id="session-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <details class="about" id="about" open>
+      <summary>Evaluasi independen, simulator ambang keputusan, analisis kegagalan, dan batasan model</summary>
+      <div class="about-body" id="about-body"><p>Memuat informasi model…</p></div>
+    </details>
+  </main>
+
+  <footer class="wrap footer no-print">
+    <p>Privasi default: citra diproses di memori dan langsung dihapus setelah inferensi. Tidak ada citra, nama berkas, atau identitas pasien yang disimpan.</p>
+  </footer>
+
+  <!-- Dedicated Formal A4 Print / PDF Technical Report Sheet (only visible when printing) -->
+  <article class="print-sheet" id="print-sheet" aria-hidden="true">
+    <header class="prt-header">
+      <div class="prt-title-block">
+        <p class="prt-kicker">LABORATORIUM PENGOLAHAN CITRA DIGITAL &amp; KECERDASAN BUATAN</p>
+        <h1 class="prt-title">LAPORAN HASIL SKRINING AWAL &amp; ANALISIS CITRA SEL DARAH</h1>
+        <p class="prt-sub">Klasifikasi Biner Indikasi Parasit Malaria (<em>Parasitized</em> vs <em>Uninfected</em>) Berbasis Pipeline Morfologi &amp; CNN</p>
+      </div>
+      <dl class="prt-meta">
+        <div><dt>No. Dokumen</dt><dd id="prt-doc-id">—</dd></div>
+        <div><dt>Tanggal Cetak</dt><dd id="prt-date">—</dd></div>
+        <div><dt>Versi Model</dt><dd id="prt-model">—</dd></div>
+        <div><dt>Ambang Keputusan</dt><dd id="prt-thresholds">≤ 20% / ≥ 80%</dd></div>
+      </dl>
+    </header>
+
+    <div class="prt-disclaimer">
+      <strong>PERINGATAN PENGGUNAAN (NON-DIAGNOSTIK):</strong> Laporan ini dihasilkan secara otomatis oleh prototipe riset pengolahan citra dan pembelajaran mesin untuk keperluan evaluasi akademik/laboratorium. Hasil prediksi pada dokumen ini <strong>bukan diagnosis medis</strong> dan tidak boleh digunakan secara tunggal untuk menentukan status kesehatan atau terapi pasien.
+    </div>
+
+    <!-- Section I: Active Specimen & 4-Stage Digital Image Processing Breakdown -->
+    <section class="prt-section" id="prt-specimen-section">
+      <h2 class="prt-h2">I. Hasil Pemeriksaan Spesimen Aktif &amp; Ekstraksi Fitur Citra</h2>
+      <div id="prt-specimen-body">
+        <p class="prt-empty">Belum ada spesimen yang dianalisis pada sesi ini.</p>
+      </div>
+    </section>
+
+    <!-- Section II: Session Summary & Batch Queue Table -->
+    <section class="prt-section" id="prt-session-section">
+      <h2 class="prt-h2">II. Rekapitulasi Sesi Pemeriksaan (<span id="prt-session-total">0</span> Spesimen)</h2>
+      <div class="prt-kpi-row" id="prt-kpis"></div>
+      <table class="prt-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Waktu</th>
+            <th>Spesimen / Sumber</th>
+            <th>Status Klasifikasi</th>
+            <th>P(Parasitized)</th>
+            <th>P(Uninfected)</th>
+            <th>Inklusi Kromatin</th>
+            <th>Domain Input</th>
+            <th>Waktu (ms)</th>
+          </tr>
+        </thead>
+        <tbody id="prt-session-tbody"></tbody>
+      </table>
+    </section>
+
+    <!-- Section III: Model Validation Benchmark -->
+    <section class="prt-section">
+      <h2 class="prt-h2">III. Ringkasan Validasi Independen Model &amp; Parameter Prapemrosesan</h2>
+      <div id="prt-eval-summary"></div>
+    </section>
+
+    <footer class="prt-signatures">
+      <div class="prt-sig-box">
+        <p class="prt-sig-role">Dieksekusi oleh (Peneliti / Mahasiswa)</p>
+        <div class="prt-sig-space"></div>
+        <p class="prt-sig-line">( ........................................................ )</p>
+      </div>
+      <div class="prt-sig-box">
+        <p class="prt-sig-role">Diverifikasi oleh (Dosen Pengampu / Evaluator Lab)</p>
+        <div class="prt-sig-space"></div>
+        <p class="prt-sig-line">( ........................................................ )</p>
+      </div>
+    </footer>
+  </article>
+</body>
+</html>

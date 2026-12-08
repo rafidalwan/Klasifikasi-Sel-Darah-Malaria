@@ -1,0 +1,6 @@
+flask>=3.0
+torch>=2.2          # CPU build is enough; inference takes a few ms per image
+numpy>=1.26
+pillow>=10.0
+scikit-learn>=1.4   # training/evaluation only (AUROC)
+
